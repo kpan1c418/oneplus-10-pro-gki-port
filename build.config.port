@@ -5,4 +5,13 @@ TRIM_NONLISTED_KMI=1
 ADDITIONAL_KMI_SYMBOL_LISTS+=" ${PORT_ABI_RELATIVE_PATH}"
 
 PRE_DEFCONFIG_CMDS='KCONFIG_CONFIG="${OUT_DIR}/.config" "${ROOT_DIR}/common/scripts/kconfig/merge_config.sh" -m -O "${OUT_DIR}" "${OUT_DIR}/.config" "${PORT_SOURCE_DIR}/peripherals.fragment"'
-POST_KERNEL_BUILD_CMDS='python3 "${PORT_SOURCE_DIR}/check-kmi.py" "${PORT_BASELINE}/dist/vmlinux.symvers" "${OUT_DIR}/vmlinux.symvers" --require-export usb_init_urb'
+
+# merge_config.sh -m only concatenates; olddefconfig drops options with unmet dependencies.
+check_fragment_applied() {
+    local missing
+    missing=$(grep '^CONFIG_' "${PORT_SOURCE_DIR}/peripherals.fragment" | grep -xFvf "${OUT_DIR}/.config" -) || return 0
+    echo "Fragment options missing from ${OUT_DIR}/.config:" >&2
+    printf '%s\n' "$missing" >&2
+    exit 1
+}
+POST_KERNEL_BUILD_CMDS='check_fragment_applied && python3 "${PORT_SOURCE_DIR}/check-kmi.py" "${PORT_BASELINE}/dist/vmlinux.symvers" "${OUT_DIR}/vmlinux.symvers" --require-export usb_init_urb'

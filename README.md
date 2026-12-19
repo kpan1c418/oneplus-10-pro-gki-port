@@ -15,6 +15,7 @@ configuration and small source patch. The kernel source comes from OnePlusOSS.
 | USB SDR, Bluetooth and serial | Modules built and checked for versioned imports. External hardware testing is pending. |
 | ALFA AWUS036ACM | The MT7612U module and its dependencies built locally. Installation and hardware verification are pending. |
 | USB HID, USB host and mobile service | Device-level tests are pending. |
+| Peripheral fragment v2 | Every option checked against the pinned Kconfig and the stock defconfig. Module build and a device test of the Wi-Fi drivers against the wireless modules on the firmware are pending. |
 | Clean rebuild using this published wrapper | Pending. The verified local build used the same source inputs and separate output directory. |
 
 ## Source inputs
@@ -52,20 +53,55 @@ To produce the stock output, run `build/build.sh` from the platform directory
 with `BUILD_CONFIG=common/build.config.gki.aarch64`,
 `BUILD_CONFIG_FRAGMENTS=build.config.host`, `HERMETIC_TOOLCHAIN=0`,
 `LTO=full` and an absolute `OUT_DIR` of your choice. Build it from the
-unmodified common commit first. Then apply the Bluetooth device-ID patch and
-build the port.
+unmodified common commit first, then build the port.
 
 ```sh
-git -C /path/to/kernel_platform/common apply "$PWD/btusb-ub500.patch"
 bash build-peripherals.sh /path/to/kernel_platform /path/to/stock_gki
 ```
 
+The wrapper applies `btusb-ub500.patch` to `common` for the duration of the
+build and reverts it on exit, also after a failed build. A patch that is
+already applied is left in place. `JOBS` overrides the build script's default
+of one job per CPU.
+
 The wrapper creates a fresh output directory and checks the CRC, namespace
 and export type of each stock kernel export before distributing artifacts.
-The `abi_mt7612u` file retains the existing `usb_init_urb` export for the
-ordinary MT7612U USB driver. Building the separate MT7612U modules requires
-the matching stock wireless module symbol tables for this firmware. This
-repository currently documents their build status without shipping OEM
-module binaries or a ready-to-flash image.
+It also fails when Kconfig drops an option from `peripherals.fragment`
+because its dependencies are unmet. `check-kmi.py` accepts
+`--vendor-exports FILE`, a tab-separated list of symbols and the vendor
+modules that export them, and fails on an added export that such a module
+already provides. The `abi_mt7612u` file retains the existing
+`usb_init_urb` export for the ordinary MT7612U USB driver. Building the
+separate MT7612U modules requires the matching stock wireless module symbol
+tables for this firmware. This repository currently documents their build
+status without shipping OEM module binaries or a ready-to-flash image.
+
+`peripherals.fragment` also adds SocketCAN and NFC USB adapters, an IEEE
+802.15.4 dongle, USB Wi-Fi dongles with monitor mode (`ath9k_htc`,
+`carl9170`, MT76x0U, MT76x2U, `rtl8xxxu`), USB Ethernet adapters and LTE
+modem support missing from the stock config, CIFS, USB/IP, an si470x radio
+and a virtual Bluetooth HCI. The stock GKI config already builds the CAN,
+NFC, 802.15.4, PPP and exFAT cores, WireGuard and the HID, UAC2, UVC, mass
+storage and RNDIS gadget functions. It leaves `CFG80211` and `MAC80211`
+off, so the fragment builds them as modules; the Wi-Fi drivers import their
+symbols, and the wireless modules already on the device must export
+matching CRCs. Modules built in this tree keep their vmlinux imports
+through `CONFIG_TRIM_UNUSED_KSYMS`, so they need no ABI list entry;
+`abi_mt7612u` covers modules built outside the tree.
 
 Keep private partition backups and device logs outside the repository.
+
+## Output
+
+`dist/` in the printed build output directory holds `Image`, `Image.lz4`,
+`vmlinux`, `System.map` and every built module as loose files. The port
+modules are the `modules.order` entries that the stock output lacks:
+
+```sh
+comm -13 <(sort /path/to/stock_gki/common/modules.order) \
+         <(sort /path/to/oneplus-port.XXXXXXXX/common/modules.order)
+```
+
+The TP-Link UB500 adapter loads `rtl_bt/rtl8761b_fw.bin` and
+`rtl_bt/rtl8761b_config.bin` through the firmware loader, so both files must
+be on the device.
