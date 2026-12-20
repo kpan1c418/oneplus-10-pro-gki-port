@@ -23,7 +23,8 @@ CONFIG_USB_SERIAL_FTDI_SIO=m
 CONFIG_USB_SERIAL_CP210X=m
 CONFIG_USB_SERIAL_CH341=m
 CONFIG_USB_SERIAL_PL2303=m
-CONFIG_I2C_MUX=m
+# MEDIA_SUBDRV_AUTOSELECT selects I2C_MUX as built-in.
+CONFIG_I2C_MUX=y
 
 # The CAN core is already built into the stock GKI kernel.
 CONFIG_CAN_ISOTP=m
@@ -44,6 +45,8 @@ CONFIG_IEEE802154_ATUSB=m
 # their symbols, so the device must load copies with matching CRCs.
 CONFIG_CFG80211=m
 CONFIG_MAC80211=m
+# Match the OnePlus wireless module ABI for this firmware.
+CONFIG_NL80211_TESTMODE=y
 CONFIG_WLAN_VENDOR_ATH=y
 CONFIG_ATH9K_HTC=m
 CONFIG_CARL9170=m
@@ -66,7 +69,8 @@ CONFIG_USB_NET_NET1080=m
 CONFIG_USB_NET_ZAURUS=m
 
 # The PPP core, including PPTP, is built into the stock kernel.
-CONFIG_USB_NET_CDC_NCM=m
+# Retain the stock vmlinux exports from CDC NCM.
+CONFIG_USB_NET_CDC_NCM=y
 CONFIG_USB_NET_QMI_WWAN=m
 CONFIG_USB_NET_CDC_MBIM=m
 CONFIG_USB_NET_RNDIS_HOST=m

@@ -8,15 +8,21 @@ configuration and small source patch. The kernel source comes from OnePlusOSS.
 
 | Feature | Result |
 | --- | --- |
-| Boot from the active slot | Android completed boot after a normal reboot. The running release and embedded config matched the build. |
-| Android Wi-Fi, camera, USB and Kali chroot | Stock Wi-Fi connected, camera preview opened, ADB worked over USB, and Kali chroot ran a test command. |
-| Internal Qualcomm Wi-Fi | Passive monitor receive confirmed using the RX counter. Stock client Wi-Fi reconnected after the test. |
+| Current build on NE2213 | Android booted via `fastboot boot` and again after flashing `boot_b`. The running config SHA-256 matched the build in both cases. Magisk 31.1 granted root (`UID 0`). |
+| Android Wi-Fi, camera, USB and Kali chroot on the earlier build | Stock Wi-Fi connected, camera preview opened, ADB worked over USB, and Kali chroot ran a test command. |
+| Internal Qualcomm Wi-Fi | Client Wi-Fi connected on the current build. Passive monitor receive was confirmed using the RX counter on the earlier build. Packet injection remains untested. |
 | Kernel ABI | All 7,213 baseline vmlinux exports retained their CRC, export type and namespace. |
 | USB SDR, Bluetooth and serial | Modules built and checked for versioned imports. External hardware testing is pending. |
 | ALFA AWUS036ACM | The MT7612U module and its dependencies built locally. Installation and hardware verification are pending. |
 | USB HID, USB host and mobile service | Device-level tests are pending. |
-| Peripheral fragment v2 | Every option checked against the pinned Kconfig and the stock defconfig. Module build and a device test of the Wi-Fi drivers against the wireless modules on the firmware are pending. |
-| Clean rebuild using this published wrapper | Pending. The verified local build used the same source inputs and separate output directory. |
+| Peripheral fragment v2 | The full build completed and applied the fragment. `I2C_MUX` and `CDC_NCM` are built in, and `NL80211_TESTMODE` matches the firmware wireless ABI. |
+| Rebuilt Wi-Fi modules | CRCs matched for 207 vendor imports. The running `cfg80211` and `mac80211` Build IDs matched the rebuilt modules both in RAM and after flashing. |
+
+The device test used a 23,007,232-byte boot image with a gzip-compressed
+kernel, the ramdisk from the device's existing Magisk 31.1 installation,
+and the two rebuilt Wi-Fi modules. The repository contains the source
+changes needed to build the kernel and modules. Packaging uses the ramdisk
+from the firmware and Magisk version installed on the test device.
 
 ## Source inputs
 
